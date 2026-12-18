@@ -141,6 +141,17 @@ footer::before{
  .hero-actions .btn{padding:9px 12px;font-size:14px;}
 }
 
+
+/* Sidebar scrollbar: match the dark navigation without affecting scrolling. */
+.sidebar{scrollbar-width:thin;scrollbar-color:#485667 #111923}
+.sidebar:hover,.sidebar:focus-within{scrollbar-color:#80745f #111923}
+.sidebar::-webkit-scrollbar{width:6px;height:6px}
+.sidebar::-webkit-scrollbar-track{background:#111923}
+.sidebar::-webkit-scrollbar-thumb{background:#485667;border-radius:999px}
+.sidebar:hover::-webkit-scrollbar-thumb,.sidebar:focus-within::-webkit-scrollbar-thumb{background:#80745f}
+.sidebar::-webkit-scrollbar-thumb:hover{background:#a99673}
+.sidebar::-webkit-scrollbar-corner{background:#111923}
+@media(forced-colors:active){.sidebar,.sidebar:hover,.sidebar:focus-within{scrollbar-color:auto}}
 </style></head>
 <body><div class="shell"><aside class="sidebar"><a class="brand" href="#home"><span class="crest">❖</span><div><strong>落花塢</strong><small>AION2 · 天族軍團</small></div></a><div class="server"><i></i> 台港澳服 <span>天族</span></div><nav id="nav"><div class="navgroup">軍團指南</div><a href="#home"><span>◈</span>總覽</a><a href="#tasks"><span>☑</span>每日・每週任務</a><a href="#calendar"><span>▦</span>活動行事曆</a><div class="navgroup">角色成長</div><a href="#growth"><span>✧</span>新手養成路線</a><a href="#track"><span>▣</span>養成與兌換追蹤</a><a href="#resources"><span>◇</span>資源指南</a><a href="#gear"><span>⚒</span>PvP 裝備兌換計算器</a><a href="#pve"><span>⚔</span>PvE 副本攻略</a><a href="#pvp"><span>⬡</span>PvP 深淵攻略</a><div class="navgroup">資訊</div><a href="#updates"><span>▤</span>版本與資料來源</a></nav><div class="sidefoot">花落成詩，人聚成塢<br><span>軍團非官方攻略站</span></div></aside><main><header class="top"><div><span class="muted">落花塢攻略站</span> <span class="crumb">/</span> <span id="crumb">總覽</span></div><div class="top-tools"><div class="clock"><span class="live"></span><span id="twclock">台灣時間</span></div><div class="language-switch" aria-label="語言切換" role="group"><button id="lang-hant" type="button" lang="zh-Hant" data-site-lang="hant" aria-pressed="true">繁體</button><button id="lang-hans" type="button" lang="zh-Hans" data-site-lang="hans" aria-pressed="false">简体</button></div></div></header><div id="app" class="content"></div><footer>落花塢 · AION2 玩家自製指南｜資料版本 2026.12.18-PVP3-CARDS1-LANG1-FLOWER1｜活動以台服遊戲內公告為準</footer></main></div><dialog id="guide-card-dialog" aria-labelledby="guide-card-dialog-title"><div class="guide-card-toolbar"><strong id="guide-card-dialog-title">攻略圖卡</strong><div class="guide-card-actions"><a class="btn small" id="guide-card-save" download>下載圖卡</a><button type="button" class="btn small" id="guide-card-close" autofocus>關閉</button></div></div><img id="guide-card-full" alt=""></dialog><script>const DATA={
 version:"2026.12.18-PVP3-CARDS1-LANG1-FLOWER1",
