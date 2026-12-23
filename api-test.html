@@ -1,0 +1,102 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>落花塢｜API 裝備串接測試</title>
+<style>
+:root{color-scheme:dark;--bg:#101518;--panel:#1a2328;--line:#34434a;--ink:#edf2f3;--muted:#a5b4bb;--gold:#e4c88a;--teal:#91d7bb;--red:#f2b1a3}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,sans-serif}main{max-width:1160px;margin:auto;padding:30px 20px 60px}h1{font-size:clamp(26px,4vw,38px);color:var(--gold);margin:0}h2{font-size:20px;margin:0 0 12px}p{margin:6px 0 10px}.muted{color:var(--muted)}.panel{padding:20px;border:1px solid var(--line);border-radius:12px;background:var(--panel);margin:16px 0}.actions,.resources{display:flex;gap:10px;flex-wrap:wrap;align-items:end}.resources label{flex:1;min-width:145px}button,a.btn,input,textarea,select{font:inherit;color:var(--ink);border:1px solid var(--line);border-radius:7px;background:#101719;padding:9px 12px}button,a.btn{cursor:pointer;background:#26373b;text-decoration:none}button.primary{background:var(--gold);color:#182120;font-weight:700}button:disabled{opacity:.5;cursor:not-allowed}input,textarea{width:100%}textarea{min-height:100px;resize:vertical;font:13px monospace;margin-top:8px}.status{background:#243337;padding:10px 13px;border-left:3px solid var(--gold);overflow-wrap:anywhere;margin:12px 0 0;white-space:pre-wrap}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}.metric{background:#121b1f;border:1px solid var(--line);padding:12px 14px;border-radius:8px}.metric strong{display:block;color:var(--teal);font-size:24px}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}td,th{padding:8px;border-bottom:1px solid var(--line);text-align:left}th{font-size:13px;color:var(--muted)}.warning{color:var(--red)}details{margin-top:12px}summary{cursor:pointer;color:var(--gold)}small{color:var(--muted)}@media(max-width:600px){main{padding:14px 10px}.panel{padding:13px}.actions button,.actions a{flex:auto}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.metric strong{font-size:20px}}
+</style></head><body><main>
+<h1>落花塢｜API 裝備串接測試</h1><p class="muted">Cloudflare Workers 模擬資料 · 獨立測試，不會讀寫正式攻略網站的存檔。</p>
+<section class="panel"><h2>後端資料匯入</h2><p id="env" class="muted"></p><div class="actions"><button id="fetch" class="primary">連線 Workers 取得模擬裝備</button><button id="offline">載入已驗證的離線範例</button><a class="btn" href="https://aion2-luohuawu-api.infyuelu.workers.dev/api/equipment/demo" target="_blank" rel="noopener">開啟原始 JSON</a></div>
+<details><summary>手動貼上 Workers JSON（本機備用）</summary><p class="muted">複製原始 JSON 網頁的全部內容，貼入後按辨識。資料未經本頁連線驗證。</p><textarea id="json" spellcheck="false"></textarea><button id="parse">辨識貼上的 JSON</button></details><div id="status" class="status" role="status">尚未匯入資料。</div><div id="preview" hidden><p id="pending" class="warning"></p><button id="apply" class="primary">確認匯入模擬裝備</button><button id="cancel">取消匯入</button></div></section>
+<section class="panel"><h2>資源（測試用）</h2><div class="resources"><label>白金勳章<input id="medal" type="number" min="0" step="1" value="0"></label><label>OBS（萬）<input id="obs" type="number" min="0" step="0.01" value="0"></label><label>強化石<input id="stone" type="number" min="0" step="1" value="0"></label></div><p class="muted">僅儲存在本頁專用的測試存檔，不會影響正式網站資源。</p></section>
+<section id="plan" class="panel" hidden><h2>裝備兌換試算</h2><p id="source" class="muted"></p><div class="actions"><button id="all">全部已知 PvP 升至真親衛隊</button><button id="reset">取消全部升級目標</button></div><div class="scroll"><table><thead><tr><th>部位</th><th>目前裝備</th><th>目前階級</th><th>目標階級</th><th>白金</th><th>OBS（萬）</th><th>強化石</th></tr></thead><tbody id="rows"></tbody></table></div><h2 style="margin-top:20px">兌換總成本</h2><div id="costs" class="grid"></div><p id="missing" class="warning"></p><h2 style="margin-top:20px">套裝效果：目前 → 兌換後</h2><div class="scroll"><table><thead><tr><th>階級／效果</th><th>目前</th><th>兌換後</th><th>差異</th></tr></thead><tbody id="setrows"></tbody></table></div><p class="muted">各階級獨立計件，2、5、8、12 件已達門檻全部累加。血鬥／千夫長效果未知，不納入總值。</p><button id="clear">清除本頁測試裝備（資源保留）</button></section>
+</main><script>
+const ENDPOINT='https://aion2-luohuawu-api.infyuelu.workers.dev/api/equipment/demo';
+const ALLOWED='https://infyuelu-design.github.io';
+const KEY='luohuawu-api-independent-test-v1';
+const PRICES=[
+["head","頭盔",[95,148,50000],[120,210,null],[65,240,null]],
+["shoulder","肩膀",[95,148,50000],[120,210,null],[65,240,null]],
+["body","衣服",[150,237,50000],[190,340,null],[105,380,null]],
+["pants","褲子",[110,178,50000],[140,260,null],[80,290,null]],
+["hand","手套",[75,119,50000],[90,170,null],[50,190,null]],
+["shoe","鞋子",[95,148,50000],[120,210,null],[65,240,null]],
+["cloak","披風",[75,119,50000],[90,170,null],[50,190,null]],
+["weapon","武器",[225,356,50000],[230,430,null],[210,390,null],[210,308,null]],
+["arm","臂甲",[225,356,50000],[280,520,null],[310,590,null],[210,308,null]],
+["ear1","耳環 1",[75,119,50000],[130,239,null],[65,236,null]],
+["ear2","耳環 2",[75,119,50000],[130,239,null],[65,236,null]],
+["neck","項鍊",[95,148,50000],[160,299,null],[80,295,null]],
+["ring1","戒指 1",[55,89,50000],[90,180,null],[45,177,null]],
+["ring2","戒指 2",[55,89,50000],[90,180,null],[45,177,null]]
+];
+const EFFECTS={
+ 2:[[2,25,5,0,-5],[5,30,0,5,-5],[8,35,10,0,-5],[12,50,0,10,-5]],
+ 3:[[2,30,5,0,-5],[5,35,0,5,-5],[8,40,15,0,-5],[12,55,0,15,-5]],
+ 4:[[2,35,10,0,-5],[5,40,0,10,-5],[8,45,15,0,-5],[12,60,0,15,-5]]
+};
+const SNAPSHOT={"source": "synthetic_demo", "live": false, "rows": [{"pos": 1, "key": "weapon", "label": "武器", "name": "示範 PvE 武器", "stage": -1, "enchantLevel": 20}, {"pos": 2, "key": "arm", "label": "臂甲", "name": "守衛者軍團長臂甲", "stage": 2, "enchantLevel": 20}, {"pos": 3, "key": "head", "label": "頭盔", "name": "[真]守衛者親衛隊長頭盔", "stage": 4, "enchantLevel": 20}, {"pos": 4, "key": "shoulder", "label": "肩膀", "name": "守衛者軍團長肩膀", "stage": 2, "enchantLevel": 20}, {"pos": 5, "key": "body", "label": "胸甲", "name": "[真]守衛者親衛隊長胸甲", "stage": 4, "enchantLevel": 20}, {"pos": 6, "key": "pants", "label": "褲子", "name": "守衛者軍團長褲子", "stage": 2, "enchantLevel": 20}, {"pos": 7, "key": "hand", "label": "手套", "name": "[真]守衛者親衛隊長手套", "stage": 4, "enchantLevel": 20}, {"pos": 8, "key": "shoe", "label": "鞋子", "name": "[真]守衛者親衛隊長鞋子", "stage": 4, "enchantLevel": 20}, {"pos": 19, "key": "cloak", "label": "披風", "name": "守衛者軍團長披風", "stage": 2, "enchantLevel": 20}, {"pos": 10, "key": "neck", "label": "項鍊", "name": "守衛者軍團長項鍊", "stage": 2, "enchantLevel": 20}, {"pos": 11, "key": "ear1", "label": "耳環 1", "name": "守衛者軍團長耳環 1", "stage": 2, "enchantLevel": 20}, {"pos": 12, "key": "ear2", "label": "耳環 2", "name": "守衛者軍團長耳環 2", "stage": 2, "enchantLevel": 20}, {"pos": 13, "key": "ring1", "label": "戒指 1", "name": "守衛者軍團長戒指 1", "stage": 2, "enchantLevel": 20}, {"pos": 14, "key": "ring2", "label": "戒指 2", "name": "守衛者軍團長戒指 2", "stage": 2, "enchantLevel": 20}], "counts": [0, 0, 9, 0, 4], "other": 1, "unknown": 0, "total": [125, 25, 5, -20], "active": {"2": [2, 5, 8], "3": [], "4": [2]}};
+const LABEL=['血鬥裝','千夫長','軍團長','親衛隊','真親衛隊'];
+const metrics=['PVE 深淵傷害增幅','PVP 傷害增幅','PVP 傷害耐性','PVE 傷害增幅'];
+const stName=s=>s===-1?'非 PvP／其他':LABEL[s]||'未辨識';
+const $=id=>document.getElementById(id);
+const num=n=>Number(n).toLocaleString('zh-TW');
+const nval=n=>Number.isFinite(Number(n))&&Number(n)>=0?Number(n):0;
+function validate(d){
+ if(d?.source!=='synthetic_demo'||d.live!==false||!Array.isArray(d.rows)||d.rows.length!==14)throw Error('不是預期的 Workers 模擬資料格式，未匯入。');
+ const out={};
+ for(const p of PRICES){
+  const matches=d.rows.filter(x=>x?.key===p[0]);if(matches.length!==1)throw Error('部位缺失或重複：'+p[1]);
+  const x=matches[0];if(![-1,0,1,2,3,4].includes(x.stage)||typeof x.name!=='string'||!x.name.trim())throw Error('裝備階級或名稱無效：'+p[1]);
+  out[p[0]]={name:x.name,stage:x.stage,enchantLevel:Number.isInteger(x.enchantLevel)?x.enchantLevel:null};
+ }
+ return out;
+}
+function validTargets(s){return [-1,0,1,2,3,4].filter(t=>t>=s&&(t!==1||s===1))}
+function cost(p,start,end){
+ if(!validTargets(start).includes(end))throw Error('目標階級不合法');
+ const steps=[];if(end>start){
+  if(start===-1)steps.push(null);
+  if(start===0&&end>=2)steps.push(p[2]);
+  if(start===1&&end>=2)steps.push(p[5]||null);
+  if(start<=2&&end>=3)steps.push(p[3]);
+  if(start<=3&&end>=4)steps.push(p[4]);
+ }
+ let m=0,o=0,s=0,unknown=0,stoneUnknown=0;
+ for(const x of steps){if(!x){unknown++;continue}m+=x[0];o+=x[1];if(x[2]==null)stoneUnknown++;else s+=x[2]}
+ return {m,o,s,unknown,stoneUnknown};
+}
+function summary(stages){const counts=[0,0,0,0,0],total=[0,0,0,0],active={};for(const s of stages)if(s>=0)counts[s]++;for(const s of [2,3,4]){active[s]=[];for(const [n,...v] of EFFECTS[s])if(counts[s]>=n){active[s].push(n);v.forEach((a,i)=>total[i]+=a)}}return {counts,total,active}}
+let state={resources:{medal:0,obs:0,stone:0},items:null,targets:{},source:'',time:''},pending=null;
+function load(){try{const raw=JSON.parse(localStorage.getItem(KEY)||'null');if(!raw)return;state.resources=Object.fromEntries(['medal','obs','stone'].map(k=>[k,nval(raw.resources?.[k])]));if(raw.items){state.items=validate({source:'synthetic_demo',live:false,rows:Object.entries(raw.items).map(([key,v])=>({...v,key}))});for(const p of PRICES){let s=state.items[p[0]].stage,t=raw.targets?.[p[0]];state.targets[p[0]]=validTargets(s).includes(t)?t:s}state.source=String(raw.source||'先前測試資料');state.time=String(raw.time||'')}}catch(e){state.items=null;state.targets={}}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){$('status').textContent+='\n瀏覽器未允許測試存檔；本次試算仍可使用。'}}
+function tell(t){$('status').textContent=t}
+function prepare(d,source){const items=validate(d);pending={items,source};$('pending').textContent='已辨識 14／14 件模擬部位；確認後才更新本頁目前裝備。現有測試資源與仍合法的目標保留。';$('preview').hidden=false;tell(source+'：驗證成功，等待確認匯入。')}
+function dropPending(){pending=null;$('preview').hidden=true}
+function apply(){if(!pending)return;const next={};for(const p of PRICES){const k=p[0],s=pending.items[k].stage,old=state.targets[k],prev=state.items?.[k]?.stage;next[k]=old===prev?s:validTargets(s).includes(old)?old:s}state.items=pending.items;state.targets=next;state.source=pending.source;state.time=new Date().toLocaleString('zh-TW');dropPending();tell('已匯入測試資料。');save();render()}
+function cell(tr,t){const td=document.createElement('td');td.textContent=t;tr.append(td);return td}
+function metric(container,label,value){const box=document.createElement('div');box.className='metric';const strong=document.createElement('strong');strong.textContent=value;const span=document.createElement('span');span.textContent=label;box.append(strong,span);container.append(box)}
+function render(){
+ $('plan').hidden=!state.items;if(!state.items)return;
+ $('source').textContent=state.source+'｜'+state.time+'｜僅模擬資料';
+ const sum={m:0,o:0,s:0,unknown:0,stoneUnknown:0};$('rows').replaceChildren();
+ for(const p of PRICES){const k=p[0],item=state.items[k],t=state.targets[k],c=cost(p,item.stage,t);
+ Object.keys(sum).forEach(x=>sum[x]+=c[x]);const tr=document.createElement('tr');cell(tr,p[1]);cell(tr,(item.enchantLevel==null?'':'+'+item.enchantLevel+' ')+item.name);cell(tr,stName(item.stage));
+ const td=cell(tr,'');const sel=document.createElement('select');sel.setAttribute('aria-label',p[1]+'目標階級');for(const v of validTargets(item.stage)){const opt=document.createElement('option');opt.value=v;opt.textContent=stName(v);opt.selected=v===t;sel.append(opt)}sel.onchange=()=>{state.targets[k]=Number(sel.value);save();render()};td.append(sel);
+ cell(tr,num(c.m)+(c.unknown?'＋待確認':''));cell(tr,num(c.o)+(c.unknown?'＋待確認':''));cell(tr,num(c.s)+(c.unknown||c.stoneUnknown?'＋待確認':''));$('rows').append(tr)}
+ $('costs').replaceChildren();
+ const vals=[['白金勳章',sum.m,state.resources.medal,sum.unknown],['OBS（萬）',sum.o,state.resources.obs,sum.unknown],['強化石',sum.s,state.resources.stone,sum.unknown+sum.stoneUnknown]];
+ for(const [l,v,have,u] of vals){metric($('costs'),l+' 已知成本',num(v)+(u?'＋待確認':''));metric($('costs'),l+' 已知缺口',num(Math.max(0,Math.round((v-have)*100)/100))+(u?'＋待確認':''))}
+ $('missing').textContent=sum.unknown?'有 '+sum.unknown+' 個步驟的成本尚不明，以上僅已知部分。':sum.stoneUnknown?'部分步驟強化石費用未確認。':'所選步驟費用均已確認。';
+ const a=summary(PRICES.map(p=>state.items[p[0]].stage)),b=summary(PRICES.map(p=>state.targets[p[0]]));$('setrows').replaceChildren();
+ for(const s of [2,3,4]){const tr=document.createElement('tr');cell(tr,LABEL[s]);cell(tr,a.counts[s]+' 件（'+(a.active[s].join('、')||'無')+'）');cell(tr,b.counts[s]+' 件（'+(b.active[s].join('、')||'無')+'）');cell(tr,(b.counts[s]-a.counts[s])+' 件');$('setrows').append(tr)}
+ for(let i=0;i<4;i++){const tr=document.createElement('tr');const pct=n=>(n>0?'+':'')+n+'%';cell(tr,metrics[i]);cell(tr,pct(a.total[i]));cell(tr,pct(b.total[i]));cell(tr,(b.total[i]-a.total[i]>0?'+':'')+(b.total[i]-a.total[i])+' 百分點');$('setrows').append(tr)}
+}
+$('fetch').onclick=async()=>{dropPending();$('fetch').disabled=true;tell('正在連線 Workers…');try{const r=await fetch(ENDPOINT,{mode:'cors',credentials:'omit',headers:{Accept:'application/json'},signal:AbortSignal.timeout(12000)});if(!r.ok)throw Error('HTTP '+r.status);prepare(await r.json(),'Workers 即時回傳（模擬）')}catch(e){tell('連線失敗：'+e.message+'。本頁既有裝備與資源未更動。若從本機開啟，Workers 不允許 file:// 跨網域讀取，請使用離線範例或手動 JSON。')}finally{$('fetch').disabled=false}};
+$('offline').onclick=()=>{dropPending();try{prepare(SNAPSHOT,'2026/12/23 Workers 已驗證回應快照（離線模擬）')}catch(e){tell(e.message)}};
+$('parse').onclick=()=>{dropPending();try{prepare(JSON.parse($('json').value),'手動貼上 JSON（模擬，來源未驗證）')}catch(e){tell(e.message+'；既有資料未更動。')}};
+$('apply').onclick=apply;$('cancel').onclick=()=>{dropPending();tell('取消匯入，既有資料未更動。')};
+$('all').onclick=()=>{if(state.items){for(const p of PRICES){const s=state.items[p[0]].stage;if(s>=0)state.targets[p[0]]=4}save();render()}};
+$('reset').onclick=()=>{if(state.items){for(const p of PRICES)state.targets[p[0]]=state.items[p[0]].stage;save();render()}};
+$('clear').onclick=()=>{state.items=null;state.targets={};dropPending();save();render();tell('已清除本頁測試裝備，資源保留。')};
+load();for(const k of ['medal','obs','stone']){$(k).value=state.resources[k];$(k).oninput=()=>{state.resources[k]=nval($(k).value);save();render()}}
+$('env').textContent=location.origin===ALLOWED?'目前位於授權的 GitHub Pages 網域，可直接測試 CORS。':'目前非授權的 GitHub Pages 網域；下載本機操作時請使用離線範例或手動 JSON。將此獨立檔案手動放到原 GitHub Pages（不要覆蓋 index.html），才可測試瀏覽器即時連線。';
+render();
+</script></body></html>
