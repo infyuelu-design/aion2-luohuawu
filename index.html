@@ -396,17 +396,17 @@ function resources(){let rows=[["基納","任務、副本、交易、採集製�
 const GEAR_STAGES=["血鬥裝","千夫長","軍團長","親衛隊","真親衛隊"];
 const GEAR_PRICES=[
 ["head","頭盔",[95,148,50000],[120,210,null],[65,240,null]],
-["shoulder","肩膀",[95,148,50000],[120,210,null],null],
+["shoulder","肩膀",[95,148,50000],[120,210,null],[65,240,null]],
 ["body","衣服",[150,237,50000],[190,340,null],[105,380,null]],
-["pants","褲子",[110,178,50000],[140,260,null],null],
+["pants","褲子",[110,178,50000],[140,260,null],[80,290,null]],
 ["hand","手套",[75,119,50000],[90,170,null],[50,190,null]],
 ["shoe","鞋子",[95,148,50000],[120,210,null],[65,240,null]],
-["cloak","披風",[75,119,50000],[90,170,null],null],
+["cloak","披風",[75,119,50000],[90,170,null],[50,190,null]],
 ["weapon","武器",[225,356,50000],[230,430,null],[210,390,null],[210,308,null]],
 ["arm","臂甲",[225,356,50000],[280,520,null],[310,590,null],[210,308,null]],
-["ear1","耳環 1",[75,119,50000],[130,239,null],null],
-["ear2","耳環 2",[75,119,50000],[130,239,null],null],
-["neck","項鍊",[95,148,50000],[160,299,null],null],
+["ear1","耳環 1",[75,119,50000],[130,239,null],[65,236,null]],
+["ear2","耳環 2",[75,119,50000],[130,239,null],[65,236,null]],
+["neck","項鍊",[95,148,50000],[160,299,null],[80,295,null]],
 ["ring1","戒指 1",[55,89,50000],[90,180,null],[45,177,null]],
 ["ring2","戒指 2",[55,89,50000],[90,180,null],[45,177,null]]
 ];
@@ -424,15 +424,15 @@ function priceSum(g,start,end){let m=0,o=0,s=0,unknown=0,stoneUnknown=0;for(let 
 function formatPrice(p){return p?num(p[0])+" 白金／"+num(p[1])+"W"+(p[2]===null?"／強化石待確認":"／"+num(p[2])+" 強化石"):"待確認"}
 function gearStageOptions(g,value,minimum=0,isTarget=false){return GEAR_STAGES.map((label,j)=>{if(j<minimum||j>maxStage(g)||isTarget&&j===1&&minimum!==1)return "";return '<option value="'+j+'" '+(value===j?"selected":"")+'>'+label+(j===4&&g[5]?"（可兌換待確認）":"")+'</option>'}).join("")}
 function stoneText(value,uncertain){return uncertain?(value?num(value)+"＋待確認":"待確認"):num(value)}
-function gearPage(){return header("PvP 裝備階段兌換計算器","新版 PVP3｜14 個裝備部位 · 逐部位指定目前及目標階段，累計各步驟成本。")+
+function gearPage(){return header("PvP 裝備階段兌換計算器","2026/12/23 更新｜14 個裝備部位 · 逐部位指定目前及目標階段，累計各步驟成本。")+
 note("血鬥裝：完成本季 80 本血鬥指令書（共 560 萬基納）可換整套，不額外消耗 OBS 或勳章。下方只計算升級成本。")+(legacyGearNotice?note("已讀取舊版持有資源及每週收入。舊方案 A／B 無法可靠對應階段，請重新選擇目前與目標裝備；原始舊資料保留。"):"")+
 '<p><a class="btn" href="#track/blood">血鬥裝取得指南</a> <a class="btn" href="#track/affixes">裝備詞條調律指南</a></p>'+
 '<div class="card"><h3>目前資源與每週收入</h3><div class="fields gear-resource-fields">'+[["medal","持有白金勳章"],["obs","持有 OBS（萬）"],["stone","持有強化石"],["weekMedal","每週白金勳章"],["weekObs","每週 OBS（萬）"],["weekStone","每週強化石"]].map(([k,t])=>'<label class="field">'+t+'<input type="number" min="0" step="'+(k.toLowerCase().includes("obs")?"0.0001":"1")+'" data-field="'+k+'" value="'+Number(gear[k])+'"></label>').join("")+'</div><div id="totals"></div></div>'+
 section("各部位升級規劃","耳環、戒指各兩件，獨立指定階段。快速方案會批次覆蓋規劃，取消升級目標則保留每件目前階段。")+
 '<div class="card"><div class="actions gear-presets"><button class="btn small" data-preset="blood-commander">血鬥全套 → 軍團長</button><button class="btn small" data-preset="commander-guard">軍團長全套 → 親衛隊</button><button class="btn small" data-preset="guard-true">親衛隊 → 已確認真親衛隊</button><button class="btn small" data-preset="thousand-commander">千夫長武器＋臂甲 → 軍團長</button><button class="btn small" data-preset="clear">取消升級目標</button></div><div class="table-wrap"><table class="gear-stage-table"><thead><tr><th>部位</th><th>目前裝備</th><th>目標階段</th><th>白金／OBS</th><th>強化石</th></tr></thead><tbody>'+GEAR_PRICES.map(g=>{let {start,end}=selectedStages(g);let t=priceSum(g,start,end);return '<tr><td><strong>'+g[1]+'</strong></td><td><select aria-label="'+g[1]+'目前裝備" data-stage="'+g[0]+':start">'+gearStageOptions(g,start)+'</select></td><td><select aria-label="'+g[1]+'目標階段" data-stage="'+g[0]+':end">'+gearStageOptions(g,end,start,true)+'</select></td><td data-gear-row="'+g[0]+'">'+num(t.m)+'／'+num(t.o)+'W'+(t.unknown?"＋待確認":"")+(end===4&&start<4&&g[5]?"（開放待確認）":"")+'</td><td data-stone-row="'+g[0]+'">'+stoneText(t.s,t.stoneUnknown||t.unknown)+'</td></tr>'}).join("")+'</tbody></table></div></div>'+
-note("目前頭盔、衣服、手套、鞋子、戒指已確認能升真親衛隊；武器、臂甲有真親衛隊報價，但兌換開放狀態待確認，選擇時僅作預估，不會納入「已確認真親衛隊」快速方案。其他部位最高選親衛隊。千夫長直升軍團長目前只有武器及臂甲報價。")+
+note("12/23 新增肩膀、褲子、披風、耳環、項鍊的真親衛隊兌換價格，解除這些部位的升級限制。12 件已確認部位（含雙耳環、雙戒指）皆納入「已確認真親衛隊」快速方案。武器、臂甲已有真親衛隊報價，但開放狀態仍待確認，可手動選擇預估。千夫長直升軍團長目前只有武器及臂甲報價。")+
 section("升級價格表","白金／OBS（萬）／已確認強化石。未確認的不視為零成本。")+
-'<div class="card table-wrap"><table><thead><tr><th>部位</th><th>血鬥 → 軍團長</th><th>千夫長 → 軍團長</th><th>軍團長 → 親衛隊</th><th>親衛隊 → 真親衛隊</th></tr></thead><tbody>'+GEAR_PRICES.filter(g=>!["ear2","ring2"].includes(g[0])).map(g=>'<tr><td>'+g[1].replace(/ 1$/,"")+'</td><td>'+formatPrice(g[2])+'</td><td>'+formatPrice(g[5])+'</td><td>'+formatPrice(g[3])+'</td><td>'+ (g[4]?formatPrice(g[4])+(g[5]?"（開放待確認）":""):"尚未開放")+'</td></tr>').join("")+'</tbody></table></div>'+note("軍團提供 2026/12/18 資料。只有血鬥升軍團長每件 50,000 強化石已確認；其他階段是否另需強化石或材料待確認。全套血鬥升軍團長（14 件）需要 1,500 白金、2,373 萬 OBS、70 萬強化石。");
+'<div class="card table-wrap"><table><thead><tr><th>部位</th><th>血鬥 → 軍團長</th><th>千夫長 → 軍團長</th><th>軍團長 → 親衛隊</th><th>親衛隊 → 真親衛隊</th></tr></thead><tbody>'+GEAR_PRICES.filter(g=>!["ear2","ring2"].includes(g[0])).map(g=>'<tr><td>'+g[1].replace(/ 1$/,"")+'</td><td>'+formatPrice(g[2])+'</td><td>'+formatPrice(g[5])+'</td><td>'+formatPrice(g[3])+'</td><td>'+ (g[4]?formatPrice(g[4])+(g[5]?"（開放待確認）":""):"尚未開放")+'</td></tr>').join("")+'</tbody></table></div>'+note("軍團提供 2026/12/18 資料，2026/12/23 依遊戲截圖補充真親衛隊價格。只有血鬥升軍團長每件 50,000 強化石已確認；其他階段是否另需強化石或材料待確認。全套血鬥升軍團長（14 件）需要 1,500 白金、2,373 萬 OBS、70 萬強化石。");
 }
 function totals(){let m=0,o=0,s=0,unknown=0,stoneUnknown=0,pending=0,active=0;GEAR_PRICES.forEach(g=>{let {start,end}=selectedStages(g),t=priceSum(g,start,end);if(end>start)active++;if(end===4&&start<4&&g[5])pending++;m+=t.m;o+=t.o;s+=t.s;unknown+=t.unknown;stoneUnknown+=t.stoneUnknown;let row=document.querySelector('[data-gear-row="'+g[0]+'"]'),stoneRow=document.querySelector('[data-stone-row="'+g[0]+'"]');if(row)row.textContent=tr(num(t.m)+"／"+num(t.o)+"W"+(t.unknown?"＋待確認":"")+(end===4&&start<4&&g[5]?"（開放待確認）":""));if(stoneRow)stoneRow.textContent=tr(stoneText(t.s,t.stoneUnknown||t.unknown))});let dm=Math.max(0,m-gear.medal),doo=Math.max(0,o-gear.obs),ds=Math.max(0,s-gear.stone);let weeks=Math.max(...[[dm,gear.weekMedal],[doo,gear.weekObs],[ds,gear.weekStone]].map(([d,w])=>d===0?0:w>0?Math.ceil(d/w):Infinity));let el=$("#totals");if(!el)return;let uncertain=unknown||stoneUnknown||pending;const suffix=unknown?"＋待確認":"",stoneSuffix=(unknown||stoneUnknown)?"＋待確認":"",fmt=n=>num(Math.round(n*10000)/10000);el.innerHTML=localizedHTML('<div class="section-head"><h2>資源需求與缺口</h2></div><div class="totals gear-stage-totals">'+[["白金需求",num(m)+suffix],["OBS 需求",num(o)+"W"+suffix],["強化石需求",stoneText(s,unknown||stoneUnknown)],["尚缺白金",num(dm)+suffix],["尚缺 OBS",fmt(doo)+"W"+suffix],["尚缺強化石",stoneText(ds,unknown||stoneUnknown)]].map(([a,b])=>'<div class="totalbox"><span>'+a+'</span><strong>'+b+'</strong></div>').join("")+'</div><div class="section-head"><h2>預計完成</h2></div><div class="metric">'+(!active?"請先選擇升級目標":!Number.isFinite(weeks)?"無法估算":uncertain?"至少 "+weeks+" 週":weeks===0?"資源已足夠":weeks+" 週")+'</div><p class="label">'+(uncertain?"僅依已確認資源計算下限，未知材料與尚未確認開放的部位可能延長時間。":"以較慢達標的資源為準。若缺少資源且每週收入為 0，則無法估算。")+'</p>');}
 function storeGear(){save("gear-stage-v2",gear)}
