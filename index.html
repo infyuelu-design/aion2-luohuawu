@@ -457,6 +457,7 @@ function gearStageOptions(g,value,minimum=-1,isTarget=false){return ["非PvP／�
 function stoneText(value,uncertain){return uncertain?(value?num(value)+"＋待確認":"待確認"):num(value)}
 
 // Values in percentage points. All reached thresholds stack (guild confirmed 2026/12/23).
+// 2026/12/26: weapon and arm each count as one piece of their own set tier (user confirmed).
 // Each row: pieces, PvE abyss damage, PvP damage, PvP damage resistance, general PvE damage.
 const GEAR_SET_EFFECTS={
  2:[[2,25,5,0,-5],[5,30,0,5,-5],[8,35,10,0,-5],[12,50,0,10,-5]],
@@ -482,10 +483,10 @@ function gearSetStageCell(set){
 function gearSetPanel(){
  const current=gearSetSummary("start"),target=gearSetSummary("end");
  const uncertain=GEAR_PRICES.filter(g=>g[5]&&selectedStages(g).start<4&&selectedStages(g).end===4).length;
- return '<div class="card gear-set-panel"><h3>套裝效果試算｜目前 vs 兌換後</h3><p class="gear-set-note">各階級獨立計件；達成 2、5、8、12 件的效果全部累加，再合併各套裝。以下是套裝詞條的百分比加總（不是實際戰鬥傷害公式）。</p>'+
+ return '<div class="card gear-set-panel"><h3>套裝效果試算｜目前 vs 兌換後</h3><p class="gear-set-note">12/26 更新：武器、臂甲均已確認可計入套裝效果，各算 1 件，共 14 個裝備部位。各階級獨立計件；達成 2、5、8、12 件的效果全部累加，再合併各套裝。以下是套裝詞條的百分比加總（不是實際戰鬥傷害公式）。</p>'+
  '<div class="gear-set-totals">'+GEAR_SET_METRICS.map((label,i)=>{const a=current.total[i],b=target.total[i],d=b-a;return '<div class="gear-set-metric"><span>'+label+'</span><strong>'+gearSetPct(a)+' → '+gearSetPct(b)+'</strong><small class="'+(d>0?"gear-set-up":d<0?"gear-set-down":"gear-set-same")+'">變化 '+(d>0?'+':'')+d+' 個百分點</small></div>'}).join("")+'</div>'+
  '<div class="table-wrap"><table class="gear-set-table"><thead><tr><th>套裝階級</th><th>目前件數與效果</th><th>兌換後件數與效果</th></tr></thead><tbody>'+[2,3,4].map(stage=>'<tr><td><strong>'+GEAR_STAGES[stage]+'</strong></td><td>'+gearSetStageCell(current.sets[stage])+'</td><td>'+gearSetStageCell(target.sets[stage])+'</td></tr>').join("")+'</tbody></table></div>'+
- '<p class="gear-set-note">按上方 14 個裝備欄位計件（包含武器、臂甲、雙耳環、雙戒指）。血鬥裝與千夫長套裝效果尚無資料，未納入加總：目前 '+current.unknown+' 件、兌換後 '+target.unknown+' 件。非 PvP／未裝備：目前 '+current.nonPvp+' 件、兌換後 '+target.nonPvp+' 件，不計套裝。'+(uncertain?' 兌換後含 '+uncertain+' 件開放待確認的武器／臂甲，相關效果為預估。':'')+'</p>'+
+ '<p class="gear-set-note">按上方 14 個裝備欄位計件（武器、臂甲各 1 件，雙耳環、雙戒指各 2 件）。血鬥裝與千夫長套裝效果尚無資料，未納入加總：目前 '+current.unknown+' 件、兌換後 '+target.unknown+' 件。非 PvP／未裝備：目前 '+current.nonPvp+' 件、兌換後 '+target.nonPvp+' 件，不計套裝。'+(uncertain?' 兌換後含 '+uncertain+' 件開放待確認的武器／臂甲，相關效果為預估。':'')+'</p>'+
  '<details class="gear-set-breakdown"><summary>查看各階級完整套裝門檻</summary><div class="table-wrap"><table><thead><tr><th>階級</th><th>件數</th>'+GEAR_SET_METRICS.map(x=>'<th>'+x+'</th>').join("")+'</tr></thead><tbody>'+[2,3,4].map(stage=>GEAR_SET_EFFECTS[stage].map(row=>'<tr><td>'+GEAR_STAGES[stage]+'</td><td>'+row[0]+'</td>'+row.slice(1).map(v=>'<td>'+gearSetPct(v)+'</td>').join("")+'</tr>').join("")).join("")+'</tbody></table></div></details></div>';
 }
 
@@ -645,14 +646,14 @@ function officialImportPanel(){
  '</div>';
 }
 
-function gearPage(){return header("PvP 裝備階段兌換計算器","2026/12/23 更新｜14 個裝備部位 · 逐部位指定目前及目標階段，累計各步驟成本；支援官方角色資訊室與蜂窩角色裝備貼上匯入。")+
+function gearPage(){return header("PvP 裝備階段兌換計算器","2026/12/26 更新｜14 個裝備部位（含武器、臂甲） · 逐部位指定目前及目標階段，累計各步驟成本；支援官方角色資訊室與蜂窩角色裝備貼上匯入。")+
 note("血鬥裝：完成本季 80 本血鬥指令書（共 560 萬基納）可換整套，不額外消耗 OBS 或勳章。下方只計算升級成本。")+(legacyGearNotice?note("已讀取舊版持有資源及每週收入。舊方案 A／B 無法可靠對應階段，請重新選擇目前與目標裝備；原始舊資料保留。"):"")+
 '<p><a class="btn" href="#track/blood">血鬥裝取得指南</a> <a class="btn" href="#track/affixes">裝備詞條調律指南</a></p>'+
 '<div class="card"><h3>目前資源與每週收入</h3><div class="fields gear-resource-fields">'+[["medal","持有白金勳章"],["obs","持有 OBS（萬）"],["stone","持有強化石"],["weekMedal","每週白金勳章"],["weekObs","每週 OBS（萬）"],["weekStone","每週強化石"]].map(([k,t])=>'<label class="field">'+t+'<input type="number" min="0" step="'+(k.toLowerCase().includes("obs")?"0.0001":"1")+'" data-field="'+k+'" value="'+Number(gear[k])+'"></label>').join("")+'</div><div id="totals"></div></div>'+
 officialImportPanel()+hiveImportPanel()+
 section("各部位升級規劃","耳環、戒指各兩件，獨立指定階段。快速方案會批次覆蓋規劃，取消升級目標則保留每件目前階段。")+
 '<div class="card"><div class="actions gear-presets"><button class="btn small" data-preset="blood-commander">血鬥全套 → 軍團長</button><button class="btn small" data-preset="commander-guard">軍團長全套 → 親衛隊</button><button class="btn small" data-preset="guard-true">親衛隊 → 已確認真親衛隊</button><button class="btn small" data-preset="thousand-commander">千夫長武器＋臂甲 → 軍團長</button><button class="btn small" data-preset="clear">取消升級目標</button></div><div class="table-wrap"><table class="gear-stage-table"><thead><tr><th>部位</th><th>目前裝備</th><th>目標階段</th><th>白金／OBS</th><th>強化石</th></tr></thead><tbody>'+GEAR_PRICES.map(g=>{let {start,end}=selectedStages(g);let t=priceSum(g,start,end);return '<tr><td><strong>'+g[1]+'</strong></td><td><select aria-label="'+g[1]+'目前裝備" data-stage="'+g[0]+':start">'+gearStageOptions(g,start)+'</select></td><td><select aria-label="'+g[1]+'目標階段" data-stage="'+g[0]+':end">'+gearStageOptions(g,end,start,true)+'</select></td><td data-gear-row="'+g[0]+'">'+num(t.m)+'／'+num(t.o)+'W'+(t.unknown?"＋待確認":"")+(end===4&&start<4&&g[5]?"（開放待確認）":"")+'</td><td data-stone-row="'+g[0]+'">'+stoneText(t.s,t.stoneUnknown||t.unknown)+'</td></tr>'}).join("")+'</tbody></table></div></div>'+
-note("12/23 新增肩膀、褲子、披風、耳環、項鍊的真親衛隊兌換價格，解除這些部位的升級限制。12 件已確認部位（含雙耳環、雙戒指）皆納入「已確認真親衛隊」快速方案。武器、臂甲已有真親衛隊報價，但開放狀態仍待確認，可手動選擇預估。千夫長直升軍團長目前只有武器及臂甲報價。")+
+note("12/23 新增肩膀、褲子、披風、耳環、項鍊的真親衛隊兌換價格，解除這些部位的升級限制。12 件已確認部位（含雙耳環、雙戒指）皆納入「已確認真親衛隊」快速方案。12/26 已確認武器、臂甲均計入套裝件數；真親衛隊兌換開放狀態仍待確認，已有報價可手動選擇預估。千夫長直升軍團長目前只有武器及臂甲報價。")+
 gearSetPanel()+
 section("升級價格表","白金／OBS（萬）／已確認強化石。未確認的不視為零成本。")+
 '<div class="card table-wrap"><table><thead><tr><th>部位</th><th>血鬥 → 軍團長</th><th>千夫長 → 軍團長</th><th>軍團長 → 親衛隊</th><th>親衛隊 → 真親衛隊</th></tr></thead><tbody>'+GEAR_PRICES.filter(g=>!["ear2","ring2"].includes(g[0])).map(g=>'<tr><td>'+g[1].replace(/ 1$/,"")+'</td><td>'+formatPrice(g[2])+'</td><td>'+formatPrice(g[5])+'</td><td>'+formatPrice(g[3])+'</td><td>'+ (g[4]?formatPrice(g[4])+(g[5]?"（開放待確認）":""):"尚未開放")+'</td></tr>').join("")+'</tbody></table></div>'+note("軍團提供 2026/12/18 資料，2026/12/23 依遊戲截圖補充真親衛隊價格。只有血鬥升軍團長每件 50,000 強化石已確認；其他階段是否另需強化石或材料待確認。全套血鬥升軍團長（14 件）需要 1,500 白金、2,373 萬 OBS、70 萬強化石。");
